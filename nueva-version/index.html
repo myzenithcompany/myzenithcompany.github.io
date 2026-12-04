@@ -192,6 +192,16 @@
     border: 0; background: #0A0A0B; color: #fff; font-size: 1.4rem; line-height: 1;
   }
 
+  /* ---------- Encuesta en agotados ---------- */
+  .poll { margin-top: 20px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: #1B1B1E; }
+  .poll[hidden] { display: none; }
+  .poll-q { margin: 0; font-weight: 700; font-size: 1.02rem; }
+  .poll-sub { margin: 4px 0 0; color: var(--muted); font-size: .88rem; }
+  .poll-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .poll-btn { flex: 1; padding: 12px; border-radius: 8px; border: 1.5px solid var(--line); background: transparent; font-weight: 600; }
+  .poll-btn.yes { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .poll-skip { margin-top: 12px; padding: 0; background: none; border: 0; color: var(--muted); text-decoration: underline; font-size: .85rem; }
+
   /* ---------- Footer ---------- */
   footer { margin-top: 64px; border-top: 1px solid var(--line); }
   footer .wrap { display: grid; gap: 18px; padding-top: 28px; padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px)); }
@@ -279,6 +289,7 @@
         <p class="label">Talla <small>· las tachadas están agotadas</small></p>
         <div class="sizes" id="sizes"></div>
       </div>
+      <div class="poll" id="poll" hidden aria-live="polite"></div>
       <a class="cta" id="orderWsp" target="_blank" rel="noopener"></a>
       <p class="hint" id="hint"></p>
       <p class="alt" id="alt"></p>
@@ -297,7 +308,10 @@ const CONFIG = {
   ],
   instagram: "myzenithcl",      // Usuario de Instagram, sin @
   footNote: "Envíos a todo Chile. Coordinamos pago y despacho por mensaje.",
-  promo: { percent: 15, label: "Promo octubre", until: "2026-10-31" }   // Se apaga sola después de esa fecha. Para quitarla: percent: 0
+  promo: { percent: 15, label: "Promo octubre", until: "2026-10-31" },  // Se apaga sola después de esa fecha. Para quitarla: percent: 0
+  // Votos de "¿Te gustaría que vuelva?" en prendas agotadas.
+  // Pega aquí la URL de tu Google Apps Script (ver instrucciones). Si está vacía, no se guarda nada.
+  votesUrl: ""
 };
 
 /* Cada producto: sizes = tallas disponibles, out = tallas agotadas.
@@ -339,7 +353,47 @@ const PRODUCTS = [
     desc: "Polerón rosado con capucha y bolsillo canguro. Logo My Zenith en el pecho y gráfico Z con mariposa en la espalda." },
   { id: 12, name: "Polerón Azul", category: "Polerones", kind: "Polerón con capucha azul marino", price: 34990,
     sizes: ["S", "L", "XL"], out: ["M"], thumb: "p12-mini.jpg", img: "p12.jpg",
-    desc: "Polerón azul marino con capucha y bolsillo canguro. Logo My Zenith en dorado en el pecho y la frase Higher than yesterday en la espalda." }
+    desc: "Polerón azul marino con capucha y bolsillo canguro. Logo My Zenith en dorado en el pecho y la frase Higher than yesterday en la espalda." },
+
+  /* ---------- Drop 1 (agotado) ---------- */
+  { id: 13, name: "Boxy Fit Blanca", category: "Manga corta", kind: "Polera boxy fit blanca", price: 21990,
+    sizes: [], out: ["S", "M", "L", "XL"], thumb: "boxy-blanca-mini.jpg", img: "boxy-blanca.jpg",
+    desc: "Polera de corte boxy, holgada y corta. Logo montaña azul en el pecho y My Zenith en la espalda." },
+  { id: 14, name: "Boxy Fit Café", category: "Manga corta", kind: "Polera boxy fit café", price: 21990,
+    sizes: [], out: ["S", "M", "L", "XL"], thumb: "boxy-cafe-mini.jpg", img: "boxy-cafe.jpg",
+    desc: "Polera de corte boxy, holgada y corta. Logo montaña en el pecho y My Zenith en la espalda." },
+  { id: 15, name: "Boxy Fit Negra", category: "Manga corta", kind: "Polera boxy fit negra", price: 21990,
+    sizes: [], out: ["S", "M", "L", "XL"], thumb: "boxy-negra-mini.jpg", img: "boxy-negra.jpg",
+    desc: "Polera de corte boxy, holgada y corta. Logo montaña en el pecho y My Zenith en la espalda." },
+  { id: 16, name: "Oversize 改善 Blanca", category: "Manga corta", kind: "Polera oversize blanca", price: 21990,
+    sizes: [], out: ["S", "M", "L", "XL"], thumb: "oversize-blanca-mini.jpg", img: "oversize-blanca.jpg",
+    desc: "Polera oversize con ZENITH en el pecho y gráfico de montaña con luna roja y kanji 改善 en la espalda." },
+  { id: 17, name: "Oversize 改善 Negra", category: "Manga corta", kind: "Polera oversize negra", price: 21990,
+    sizes: [], out: ["S", "M", "L", "XL"], thumb: "oversize-negra-mini.jpg", img: "oversize-negra.jpg",
+    desc: "Polera oversize con ZENITH en el pecho y gráfico de montaña con luna roja y kanji 改善 en la espalda." },
+  { id: 18, name: "Compresiva Blanca", category: "Manga corta", kind: "Polera compresiva blanca", price: 24990,
+    sizes: [], out: ["S", "M", "L", "XL"], thumb: "compresiva-blanca-mini.jpg", img: "compresiva-blanca.jpg",
+    desc: "Polera compresiva blanca. Logo montaña en el pecho y MyZenith vertical en la espalda." },
+
+  /* ---------- Gorros (Drop 2) — talla única ---------- */
+  { id: 19, name: "Gorro MZH Gris", category: "Gorros", kind: "Gorro negro", price: 9990,
+    sizes: [], out: ["Única"], thumb: "gorro-1-mini.jpg", img: "gorro-1.jpg",
+    desc: "Gorro negro con el monograma MZH en gris." },
+  { id: 20, name: "Gorro MZH Amarillo", category: "Gorros", kind: "Gorro negro", price: 9990,
+    sizes: [], out: ["Única"], thumb: "gorro-2-mini.jpg", img: "gorro-2.jpg",
+    desc: "Gorro negro con el monograma MZH en amarillo." },
+  { id: 21, name: "Gorro Zenith Blanco", category: "Gorros", kind: "Gorro negro", price: 9990,
+    sizes: ["Única"], out: [], thumb: "gorro-3-mini.jpg", img: "gorro-3.jpg",
+    desc: "Gorro negro con ZENITH en blanco en la basta." },
+  { id: 22, name: "Gorro Zenith Rosa", category: "Gorros", kind: "Gorro negro", price: 9990,
+    sizes: ["Única"], out: [], thumb: "gorro-4-mini.jpg", img: "gorro-4.jpg",
+    desc: "Gorro negro con ZENITH en rosado en la basta." },
+  { id: 23, name: "Gorro MZH Rojo", category: "Gorros", kind: "Gorro negro", price: 9990,
+    sizes: [], out: ["Única"], thumb: "gorro-5-mini.jpg", img: "gorro-5.jpg",
+    desc: "Gorro negro con el monograma MZH en rojo." },
+  { id: 24, name: "Gorro MZH Rosa", category: "Gorros", kind: "Gorro negro", price: 9990,
+    sizes: [], out: ["Única"], thumb: "gorro-6-mini.jpg", img: "gorro-6.jpg",
+    desc: "Gorro negro con el monograma MZH en rosado." }
 ];
 
 /* ===================================================== */
@@ -356,8 +410,11 @@ const promoOn = (() => {
   if (!pr.until) return true;
   return new Date() <= new Date(pr.until + "T23:59:59");
 })();
+const hasPrice = (p) => typeof p.price === "number" && p.price > 0;
 const finalPrice = (p) => promoOn ? Math.round(p.price * (1 - CONFIG.promo.percent / 100)) : p.price;
+const oneSize = (p) => p.sizes.length + (p.out || []).length === 1 && (p.sizes[0] || p.out[0]) === "Única";
 function priceHTML(p) {
+  if (!hasPrice(p)) return p.agotado ? "Agotado" : "Consultar precio";
   if (!promoOn || p.agotado) return money(p.price);
   return money(finalPrice(p)) + ' <s class="was">' + money(p.price) + "</s>";
 }
@@ -414,12 +471,12 @@ function renderGrid() {
     img.decoding = "async";
     media.appendChild(img);
     if (p.agotado) media.appendChild(el("span", "tag", "Agotado"));
-    else if (p.sizes.length === 1) media.appendChild(el("span", "tag few", "Última talla"));
-    if (promoOn && !p.agotado) media.appendChild(el("span", "tag sale", "-" + CONFIG.promo.percent + "%"));
+    else if (p.sizes.length === 1 && !oneSize(p)) media.appendChild(el("span", "tag few", "Última talla"));
+    if (promoOn && !p.agotado && hasPrice(p)) media.appendChild(el("span", "tag sale", "-" + CONFIG.promo.percent + "%"));
     card.appendChild(media);
 
     card.appendChild(el("span", "name", p.name));
-    card.appendChild(el("span", "kind", p.agotado ? p.kind : p.kind + " · " + p.sizes.join(", ")));
+    card.appendChild(el("span", "kind", p.agotado ? p.kind : p.kind + " · " + (oneSize(p) ? "Talla única" : p.sizes.join(", "))));
     const price = el("span", "price");
     price.innerHTML = priceHTML(p);
     card.appendChild(price);
@@ -431,9 +488,9 @@ function renderGrid() {
 
 function updateCTA() {
   const p = current;
-  const sizeTxt = selectedSize ? " en talla " + selectedSize : "";
-  const msg = "Hola My Zenith, me interesa " + p.kind.toLowerCase() + ' "' + p.name + '"' + sizeTxt +
-    " (" + money(finalPrice(p)) + (promoOn ? " con " + CONFIG.promo.percent + "% de descuento" : "") + "). ¿Está disponible?";
+  const sizeTxt = selectedSize && !oneSize(p) ? " en talla " + selectedSize : "";
+  const priceTxt = hasPrice(p) ? " (" + money(finalPrice(p)) + (promoOn ? " con " + CONFIG.promo.percent + "% de descuento" : "") + ")" : "";
+  const msg = "Hola My Zenith, me interesa " + p.kind.toLowerCase() + ' "' + p.name + '"' + sizeTxt + priceTxt + ". ¿Está disponible?";
   const needSize = !p.agotado && p.sizes.length > 0 && !selectedSize;
   const wsp = $("orderWsp");
 
@@ -445,7 +502,7 @@ function updateCTA() {
     $("hint").textContent = "Está agotado por ahora. Te escribimos apenas haya stock.";
   } else {
     wsp.href = wspUrl(msg);
-    wsp.innerHTML = ICON_WSP + (selectedSize ? "Pedir talla " + selectedSize + " por WhatsApp" : "Pedir por WhatsApp");
+    wsp.innerHTML = ICON_WSP + (selectedSize && !oneSize(p) ? "Pedir talla " + selectedSize + " por WhatsApp" : "Pedir por WhatsApp");
     wsp.setAttribute("aria-disabled", String(needSize));
     $("hint").textContent = needSize ? "Elige una talla para continuar." : "";
   }
@@ -465,6 +522,60 @@ function updateCTA() {
   alt.append(ig);
 }
 
+/* ---------- Encuesta: ¿te gustaría que vuelva esta prenda? ---------- */
+const voteKey = (p) => "mz-voto-" + p.id;
+function renderPoll(p) {
+  const box = $("poll");
+  box.hidden = !p.agotado;
+  if (!p.agotado) return;
+  box.innerHTML = "";
+  let done = null;
+  try { done = localStorage.getItem(voteKey(p)); } catch (e) {}
+  if (done) {
+    box.append(el("p", "poll-q", "¡Gracias por tu voto! 🙌"),
+               el("p", "poll-sub", "Nos ayuda a decidir qué prendas vuelven."));
+    return;
+  }
+  box.append(el("p", "poll-q", "¿Te gustaría que vuelva esta prenda?"),
+             el("p", "poll-sub", "Tu respuesta nos ayuda a decidir qué reponer."));
+  const row = el("div", "poll-row");
+  const yes = el("button", "poll-btn yes", "Sí, la quiero");
+  const no = el("button", "poll-btn", "No mucho");
+  yes.onclick = () => askSize(p);
+  no.onclick = () => sendVote(p, "no", "");
+  row.append(yes, no);
+  box.appendChild(row);
+}
+
+function askSize(p) {
+  const sizes = (p.out || []).filter((s) => s !== "Única");
+  if (!sizes.length) return sendVote(p, "si", "");
+  const box = $("poll");
+  box.innerHTML = "";
+  box.append(el("p", "poll-q", "¿En qué talla la usarías?"));
+  const row = el("div", "poll-row");
+  sizes.sort((a, b) => SIZE_ORDER.indexOf(a) - SIZE_ORDER.indexOf(b)).forEach((s) => {
+    const b = el("button", "size", s);
+    b.onclick = () => sendVote(p, "si", s);
+    row.appendChild(b);
+  });
+  const skip = el("button", "poll-skip", "Prefiero no decir");
+  skip.onclick = () => sendVote(p, "si", "");
+  box.append(row, skip);
+}
+
+function sendVote(p, voto, talla) {
+  try { localStorage.setItem(voteKey(p), voto); } catch (e) {}
+  if (CONFIG.votesUrl) {
+    fetch(CONFIG.votesUrl, {
+      method: "POST", mode: "no-cors",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ prenda: p.name, voto: voto, talla: talla })
+    }).catch(() => {});
+  }
+  renderPoll(p);
+}
+
 function openSheet(p) {
   current = p;
   selectedSize = null;
@@ -479,7 +590,7 @@ function openSheet(p) {
   $("sheetName").textContent = p.name;
   $("sheetPrice").innerHTML = priceHTML(p);
   $("sheetDesc").textContent = p.desc || "";
-  $("sizeBlock").style.display = p.agotado ? "none" : "block";
+  $("sizeBlock").style.display = p.agotado || oneSize(p) ? "none" : "block";
 
   const wrap = $("sizes");
   wrap.innerHTML = "";
@@ -500,6 +611,7 @@ function openSheet(p) {
   if (p.sizes.length === 1) wrap.querySelector(".size:not([disabled])").click();
 
   updateCTA();
+  renderPoll(p);
   $("sheet").showModal();
 }
 
